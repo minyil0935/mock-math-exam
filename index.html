@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>六下數學考前模擬試題（L01/L02/L03）</title>
+  <style>
+    :root{--bg:#0b1020;--card:#121a33;--ink:#e9ecff;--muted:#aab3df;--line:#27305a;--accent:#7aa2ff;--ok:#2ecc71;--bad:#ff6b6b;}
+    body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC",Segoe UI,Roboto,Arial,sans-serif;background:linear-gradient(180deg,#0b1020,#070a14);color:var(--ink);}
+    header{padding:28px 18px;max-width:980px;margin:0 auto;}
+    h1{margin:0 0 8px;font-size:22px;}
+    p{margin:6px 0;color:var(--muted);line-height:1.55}
+    main{max-width:980px;margin:0 auto;padding:0 18px 40px;}
+    .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 18px;}
+    button{background:var(--accent);border:none;color:#07102a;padding:10px 14px;border-radius:10px;font-weight:700;cursor:pointer;}
+    button.secondary{background:transparent;border:1px solid var(--line);color:var(--ink);}
+    .grid{display:grid;grid-template-columns:1fr;gap:14px;}
+    @media (min-width:900px){.grid{grid-template-columns:1fr 1fr;}}
+    section{background:rgba(255,255,255,0.03);border:1px solid var(--line);border-radius:14px;padding:16px;}
+    section h2{margin:0 0 10px;font-size:16px;}
+    .q{padding:12px;border-radius:12px;background:rgba(18,26,51,0.8);border:1px solid rgba(39,48,90,0.7);margin:10px 0;}
+    .q .meta{display:flex;justify-content:space-between;gap:10px;align-items:baseline;}
+    .q .id{font-weight:800;color:#cdd5ff;}
+    .q .tag{color:var(--muted);font-size:12px;}
+    .q .stem{margin:8px 0 10px;line-height:1.6;color:#f1f3ff;}
+    .q input[type="text"], .q input[type="number"]{width:190px;max-width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:#0a1023;color:var(--ink);}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+    .result{margin-top:8px;font-size:13px;color:var(--muted)}
+    .ok{color:var(--ok);font-weight:700}
+    .bad{color:var(--bad);font-weight:700}
+    .svgwrap{background:#0a1023;border:1px solid var(--line);border-radius:12px;padding:10px;display:inline-block;}
+    .note{font-size:12px;color:var(--muted)}
+    code.k{background:#0a1023;border:1px solid var(--line);padding:2px 6px;border-radius:8px}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>六下數學考前模擬試題（L01 小數與分數四則｜L02 圓/扇形｜L03 速率）</h1>
+    <p>用途：考前練習。題目以六下重點設計：L01 強調四則規則與「併式記錄」、小數分數互換；L02 用 3.14、圓面積與扇形比例；L03 強調路程/速率/時間、單位換算、平均速率。</p>
+    <p class="note">提示：答案可用分數（如 3/4）或小數（如 0.75）。有「約等於」的題，允許小數誤差 ±0.01。</p>
+
+    <div class="toolbar">
+      <button id="regen">重新出題</button>
+      <button id="check" class="secondary">批改（顯示對錯）</button>
+      <button id="reveal" class="secondary">顯示答案</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="grid">
+      <section>
+        <h2>第一單元：小數與分數的四則運算（含併式記錄）</h2>
+        <div id="l01"></div>
+      </section>
+
+      <section>
+        <h2>第二單元：圓面積與扇形面積（圓周率取 3.14）</h2>
+        <div id="l02"></div>
+      </section>
+
+      <section style="grid-column:1/-1;">
+        <h2>第三單元：速率（路程＝速率×時間、單位換算、平均速率）</h2>
+        <div id="l03"></div>
+      </section>
+    </div>
+  </main>
+
+<script>
+  // ===== helpers =====
+  const pi = 3.14;
+  const $ = (sel) => document.querySelector(sel);
+  const randInt = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
+  const gcd = (a,b) => b ? gcd(b, a%b) : Math.abs(a);
+  const simplifyFrac = (n,d) => { const g=gcd(n,d); return [n/g,d/g]; };
+  const fracToString = (n,d) => d===1? String(n) : `${n}/${d}`;
+  const fracToNum = (n,d) => n/d;
+  const parseNumberish = (s) => {
+    if (typeof s !== 'string') return NaN;
+    s = s.trim();
+    if (!s) return NaN;
+    // allow mixed number like 3 1/2
+    const mixed = s.match(/^(-?\d+)\s+(\d+)\/(\d+)$/);
+    if (mixed) {
+      const a = Number(mixed[1]);
+      const n = Number(mixed[2]);
+      const d = Number(mixed[3]);
+      if (!d) return NaN;
+      return a + (a>=0 ? n/d : -n/d);
+    }
+    const frac = s.match(/^(-?\d+)\/(\d+)$/);
+    if (frac) {
+      const n = Number(frac[1]);
+      const d = Number(frac[2]);
+      if (!d) return NaN;
+      return n/d;
+    }
+    // normal number
+    const x = Number(s);
+    return Number.isFinite(x) ? x : NaN;
+  };
+  const near = (a,b,tol=0.01) => Math.abs(a-b) <= tol;
+
+  function makeQuestion({id, tag, stem, answer, answerText, svg=null, tol=0.01}){
+    const wrap = document.createElement('div');
+    wrap.className = 'q';
+    wrap.dataset.answer = String(answer);
+    wrap.dataset.tol = String(tol);
+    wrap.innerHTML = `
+      <div class="meta">
+        <div class="id">${id}</div>
+        <div class="tag">${tag}</div>
+      </div>
+      <div class="stem">${stem}</div>
+      ${svg ? `<div class="svgwrap">${svg}</div>` : ``}
+      <div class="row" style="margin-top:10px;">
+        <label>你的答案：</label>
+        <input type="text" placeholder="例如 3/4 或 0.75" />
+        <span class="result"></span>
+      </div>
+      <div class="note" style="margin-top:6px;">答案格式：可填分數（a/b）或小數。${answerText?`<br/>參考：<code class=\"k\">${answerText}</code>`:''}</div>
+    `;
+    // hide answerText initially (we'll toggle by class)
+    wrap.querySelector('.note code')?.parentElement?.classList.add('ansline');
+    if (wrap.querySelector('.ansline')) wrap.querySelector('.ansline').style.display='none';
+    return wrap;
+  }
+
+  function svgCircleWithRadius(r){
+    const R = 70; // visual radius
+    const cx=90, cy=90;
+    return `
+      <svg width="180" height="180" viewBox="0 0 180 180" role="img" aria-label="圓形半徑示意圖">
+        <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#7aa2ff" stroke-width="3" />
+        <line x1="${cx}" y1="${cy}" x2="${cx+R}" y2="${cy}" stroke="#e9ecff" stroke-width="3" />
+        <circle cx="${cx}" cy="${cy}" r="3" fill="#e9ecff" />
+        <text x="${cx+R/2-6}" y="${cy-8}" fill="#e9ecff" font-size="14">r=${r}</text>
+      </svg>
+    `;
+  }
+
+  function svgSector(r, deg){
+    const R = 70;
+    const cx=90, cy=90;
+    const a = (deg-90) * Math.PI/180;
+    const x = cx + R*Math.cos(a);
+    const y = cy + R*Math.sin(a);
+    const largeArc = deg > 180 ? 1 : 0;
+    // sector path
+    const d = `M ${cx} ${cy} L ${cx} ${cy-R} A ${R} ${R} 0 ${largeArc} 1 ${x.toFixed(2)} ${y.toFixed(2)} Z`;
+    return `
+      <svg width="180" height="180" viewBox="0 0 180 180" role="img" aria-label="扇形示意圖">
+        <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#27305a" stroke-width="2" />
+        <path d="${d}" fill="rgba(122,162,255,0.25)" stroke="#7aa2ff" stroke-width="2" />
+        <text x="12" y="18" fill="#e9ecff" font-size="14">r=${r}</text>
+        <text x="12" y="38" fill="#e9ecff" font-size="14">θ=${deg}°</text>
+      </svg>
+    `;
+  }
+
+  function renderAll(){
+    $('#l01').innerHTML='';
+    $('#l02').innerHTML='';
+    $('#l03').innerHTML='';
+
+    // ===== L01 =====
+    // Q1: mixed decimal & fraction where fraction like 1/3 forces fraction conversion
+    {
+      const a = randInt(2,5); // denominator for terminating fraction
+      const n = randInt(1,a-1);
+      const decN = randInt(3,9);
+      const decD = 10; // 1 decimal place
+      const frac1 = simplifyFrac(decN,decD);
+      // expression: dec - 1/3 + n/a
+      const exprDec = fracToNum(frac1[0],frac1[1]);
+      const val = exprDec - 1/3 + n/a;
+      $('#l01').appendChild(makeQuestion({
+        id:'L01-1',
+        tag:'小數×分數混合（要判斷轉換）',
+        stem:`計算：<b>${decN}/${decD}</b> − <b>1/3</b> + <b>${n}/${a}</b>（可用分數作答）`,
+        answer: val,
+        answerText: '（顯示答案後可見）',
+        tol: 0.01
+      }));
+    }
+
+    // Q2: use distributive law: x*(b-c)
+    {
+      const whole = randInt(6,12);
+      const fn = randInt(1,5);
+      const fd = randInt(2,6);
+      const [sn,sd] = simplifyFrac(fn,fd);
+      const x = whole + sn/sd;
+      const b = randInt(42,58)/10; // 4.2~5.8
+      const c = b - 1.0;
+      const val = x*(b-c);
+      $('#l01').appendChild(makeQuestion({
+        id:'L01-2',
+        tag:'分配律（先觀察再算）',
+        stem:`不用直接硬算，先化簡：<br/><b>${whole} ${sn}/${sd} × ${b.toFixed(1)} − ${whole} ${sn}/${sd} × ${c.toFixed(1)}</b>`,
+        answer: val,
+        answerText: '（顯示答案後可見）',
+        tol: 0.01
+      }));
+    }
+
+    // Q3: 併式記錄情境：平均油價（先加再除）
+    {
+      const d1 = randInt(27,31) + randInt(0,9)/10;
+      const d2 = randInt(27,31) + randInt(0,9)/10;
+      const d3 = randInt(27,31) + randInt(0,9)/10;
+      const avg = (d1+d2+d3)/3;
+      $('#l01').appendChild(makeQuestion({
+        id:'L01-3',
+        tag:'併式記錄（先括號再除）',
+        stem:`某加油站三天的油價分別是 ${d1.toFixed(1)}、${d2.toFixed(1)}、${d3.toFixed(1)} 元/公升。<br/>請用<b>一個算式（併式）</b>記錄並求平均油價。<br/>（答案填平均油價即可）`,
+        answer: avg,
+        answerText: '（顯示答案後可見）',
+        tol: 0.01
+      }));
+    }
+
+    // ===== L02 =====
+    // Q1: circle area given radius
+    {
+      const r = randInt(3,10);
+      const area = pi*r*r;
+      $('#l02').appendChild(makeQuestion({
+        id:'L02-1',
+        tag:'圓面積（π=3.14）',
+        stem:`如圖，圓的半徑 r=${r} 公分。求圓面積（平方公分）。<br/>（π 取 3.14）`,
+        answer: area,
+        answerText: '（顯示答案後可見）',
+        svg: svgCircleWithRadius(r),
+        tol: 0.01
+      }));
+    }
+
+    // Q2: sector area using ratio
+    {
+      const r = randInt(4,12);
+      const degOptions = [45,60,90,120,150,180,210,240,270];
+      const deg = degOptions[randInt(0,degOptions.length-1)];
+      const sector = (deg/360) * (pi*r*r);
+      $('#l02').appendChild(makeQuestion({
+        id:'L02-2',
+        tag:'扇形面積（比值觀念）',
+        stem:`如圖，扇形半徑 r=${r} 公分，圓心角 θ=${deg}°。求扇形面積（平方公分）。<br/>（π 取 3.14）`,
+        answer: sector,
+        answerText: '（顯示答案後可見）',
+        svg: svgSector(r,deg),
+        tol: 0.05
+      }));
+    }
+
+    // Q3: ring area (big - small) encourage factoring 3.14
+    {
+      const r1 = randInt(6,12);
+      const r2 = randInt(2,5);
+      const ring = pi*(r1*r1 - r2*r2);
+      $('#l02').appendChild(makeQuestion({
+        id:'L02-3',
+        tag:'圓環面積（大圓−小圓）',
+        stem:`有一個圓環（中間挖空）：外圓半徑 ${r1} 公分，內圓半徑 ${r2} 公分。求圓環面積（平方公分）。<br/>（π 取 3.14；可以先算「半徑平方差 × 3.14」）`,
+        answer: ring,
+        answerText: '（顯示答案後可見）',
+        tol: 0.05
+      }));
+    }
+
+    // ===== L03 =====
+    // Q1: distance = speed * time (time in hours with minutes)
+    {
+      const v = randInt(6,12); // km/h
+      const h = randInt(1,3);
+      const m = [10,15,20,30,40,45,50][randInt(0,6)];
+      const t = h + m/60;
+      const dist = v*t;
+      const table = `
+        <svg width="420" height="120" viewBox="0 0 420 120" role="img" aria-label="速率題表格">
+          <rect x="10" y="10" width="400" height="100" rx="10" fill="#0a1023" stroke="#27305a" />
+          <text x="24" y="40" fill="#e9ecff" font-size="14">速率：${v} 公里/小時</text>
+          <text x="24" y="65" fill="#e9ecff" font-size="14">時間：${h} 小時 ${m} 分鐘</text>
+          <text x="24" y="90" fill="#aab3df" font-size="12">求路程（公里）</text>
+        </svg>
+      `;
+      $('#l03').appendChild(makeQuestion({
+        id:'L03-1',
+        tag:'路程＝速率×時間（時間要換算）',
+        stem:`依表格資料，求路程是多少公里？（時間記得換算成小時）`,
+        answer: dist,
+        answerText: '（顯示答案後可見）',
+        svg: table,
+        tol: 0.05
+      }));
+    }
+
+    // Q2: unit conversion compare speeds (km/h vs m/min)
+    {
+      const kmh = randInt(8,18);
+      const mmin = randInt(120,320);
+      // convert m/min to km/h: m/min * 60 / 1000
+      const mminToKmh = mmin*60/1000;
+      const faster = kmh > mminToKmh ? '甲' : (kmh < mminToKmh ? '乙' : '一樣快');
+      const ans = faster;
+      const q = document.createElement('div');
+      q.className='q';
+      q.dataset.answerText = ans;
+      q.dataset.kind='text';
+      q.innerHTML = `
+        <div class="meta"><div class="id">L03-2</div><div class="tag">速率比較（單位換算）</div></div>
+        <div class="stem">甲的速率是 <b>${kmh} 公里/小時</b>，乙的速率是 <b>${mmin} 公尺/分鐘</b>。<br/>誰比較快？（填：甲 / 乙 / 一樣快）</div>
+        <div class="row" style="margin-top:10px;">
+          <label>你的答案：</label>
+          <input type="text" placeholder="甲/乙/一樣快" />
+          <span class="result"></span>
+        </div>
+        <div class="note ansline" style="margin-top:6px;display:none;">參考答案：<code class="k">${ans}</code>（乙換成公里/小時：${mminToKmh.toFixed(2)} 公里/小時）</div>
+      `;
+      $('#l03').appendChild(q);
+    }
+
+    // Q3: average speed (must use total distance/total time)
+    {
+      const d1 = randInt(3,8);
+      const d2 = randInt(3,8);
+      const v1 = randInt(6,12);
+      const v2 = randInt(6,12);
+      const t1 = d1 / v1;
+      const t2 = d2 / v2;
+      const avg = (d1+d2) / (t1+t2);
+      $('#l03').appendChild(makeQuestion({
+        id:'L03-3',
+        tag:'平均速率＝總路程÷總時間',
+        stem:`小明先以 ${v1} 公里/小時走了 ${d1} 公里，又以 ${v2} 公里/小時走了 ${d2} 公里。<br/>求全程平均速率（公里/小時）。（不能把兩個速率加起來除以2）`,
+        answer: avg,
+        answerText: '（顯示答案後可見）',
+        tol: 0.05
+      }));
+    }
+  }
+
+  function gradeAll(reveal=false){
+    document.querySelectorAll('.q').forEach(q => {
+      const input = q.querySelector('input');
+      const res = q.querySelector('.result');
+      const ansline = q.querySelector('.ansline');
+
+      if (reveal && ansline) ansline.style.display='block';
+
+      // text-kind question
+      if (q.dataset.kind === 'text'){
+        const correct = (q.dataset.answerText || '').trim();
+        if (!input || !res) return;
+        const got = (input.value || '').trim();
+        if (!got){ res.textContent = ''; return; }
+        if (got === correct){ res.innerHTML = `<span class="ok">✔ 正確</span>`; }
+        else { res.innerHTML = `<span class="bad">✘ 再想想</span>`; }
+        return;
+      }
+
+      const correct = Number(q.dataset.answer);
+      const tol = Number(q.dataset.tol || '0.01');
+      if (!input || !res) return;
+      const got = parseNumberish(input.value);
+      if (!input.value.trim()) { res.textContent=''; return; }
+      if (!Number.isFinite(got)){
+        res.innerHTML = `<span class="bad">格式不太對</span>（可填 3/4 或 0.75）`;
+        return;
+      }
+      if (near(got, correct, tol)) res.innerHTML = `<span class="ok">✔ 正確</span>`;
+      else res.innerHTML = `<span class="bad">✘ 再檢查</span>`;
+
+      if (reveal && ansline){
+        // fill in real answer text
+        const code = ansline.querySelector('code.k');
+        if (code && (code.textContent||'').includes('顯示答案')){
+          code.textContent = (Math.round(correct*100)/100).toString();
+        }
+      }
+    });
+  }
+
+  $('#regen').addEventListener('click', ()=>{ renderAll(); });
+  $('#check').addEventListener('click', ()=>{ gradeAll(false); });
+  $('#reveal').addEventListener('click', ()=>{ gradeAll(true); });
+
+  renderAll();
+</script>
+</body>
+</html>
